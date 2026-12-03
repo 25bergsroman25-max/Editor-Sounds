@@ -1,5 +1,9 @@
 #pragma once
 #include "SoundEvent.hpp"
+#include <asp/fs.hpp>
+#include <map>
+#include <vector>
+#include <functional>
 
 struct SoundHandler {
 
@@ -12,7 +16,8 @@ struct SoundHandler {
     StringMap<SoundEvent> m_registeredSounds;
     std::vector<SoundEvent*> m_queuedSounds;
     std::vector<std::function<void()>> m_delayedSchedules;
-    std::unordered_map<std::filesystem::path, std::vector<std::filesystem::path>> m_fileCache;
+    std::map<asp::fs::Path, std::vector<asp::fs::Path>> m_fileCache;
+
     static SoundHandler& get();
 
     void registerSound(ZStringView eventName, SoundEvent::OnSoundEvent&& soundEvent, const SoundDefaults& soundDefaults = {});
@@ -26,7 +31,7 @@ struct SoundHandler {
 
     Result<SoundEvent&> getSoundByKey(enumKeyCodes keyCode);
 
-    const std::vector<std::filesystem::path>& getFiles(const std::filesystem::path& dir);
-    void findVariants(const std::filesystem::path& dir, ZStringView baseName, std::vector<std::filesystem::path>& out);
+    const std::vector<asp::fs::Path>& getFiles(const asp::fs::Path& dir);
+    void findVariants(const asp::fs::Path& dir, ZStringView baseName, std::vector<asp::fs::Path>& out);
     void update();
 };
