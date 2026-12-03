@@ -57,11 +57,12 @@ void SoundHandler::skipDeselectSound() {
     m_shouldSkipSelectSound = true;
 }
 
-Result<SoundEvent&> SoundHandler::getSoundByKey(enumKeyCodes keyCode) {
+// Если в .hpp остался Result<SoundEvent&> — верните ссылку, но в v6 надёжнее указатель
+Result<SoundEvent*> SoundHandler::getSoundByKey(enumKeyCodes keyCode) {
     for (auto& [_, sound] : m_registeredSounds) {
         for (auto& bindData : sound.m_soundDefaults.keys) {
             if (bindData.getByKey(keyCode)) {
-                return geode::Ok(sound);
+                return geode::Ok(&sound);
             }
         }
     }
@@ -75,11 +76,13 @@ const std::vector<asp::fs::Path>& SoundHandler::getFiles(const asp::fs::Path& di
 
     auto& list = m_fileCache[dir];
     
-    // readDir возвращает Result<std::vector<DirEntry>>
-    auto dirResult = asp::fs::readDir(dir);
-    if (!dirResult) return list;
+    // v6: используем iterDir, который возвращает Result<итератор>
+    auto iteratorResult = asp::fs::iterDir(dir);
+    if (!iteratorResult) return list;
     
-    for (const auto& entry : dirResult.unwrap()) {
+    for (auto result : iteratorResult.unwrap()) {
+        if (!result) continue;
+        auto& entry = result.unwrap();
         if (entry.isFile()) {
             list.push_back(entry.path());
         }
@@ -92,14 +95,18 @@ void SoundHandler::findVariants(const asp::fs::Path& dir, ZStringView baseName, 
     static const std::regex variantRegex{R"((.+)_var_([0-9]+)$)", std::regex::ECMAScript};
 
     for (const auto& path : getFiles(dir)) {
-        // extension() в v6 может возвращать как с точкой, так и без — нормализуем
-        std::string extension = path.extension().string();
-        if (!extension.empty() && extension.front() == '.') {
-            extension.erase(0, 1);
+        // extension() возвращает optional<string_view>, без точки
+        std::string extension;
+        if (auto ext = path.extension()) {
+            extension = std::string(*ext);
         }
         if (extension != "ogg" && extension != "mp3") continue;
 
-        const std::string stem = path.stem().string();
+        // stem() тоже optional<string_view>
+        std::string stem;
+        if (auto s = path.stem()) {
+            stem = std::string(*s);
+        }
 
         if (stem == baseName) {
             out.push_back(path);
