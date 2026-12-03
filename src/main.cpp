@@ -6,7 +6,13 @@
 #include "CustomKeybinds.hpp"
 #include "SoundHandler.hpp"
 #include "HijackCallback.hpp"
-#include <alphalaneous.editortab_api/include/EditorTabAPI.hpp>
+
+#if __has_include(<alphalaneous.editortab_api/include/EditorTabAPI.hpp>)
+    #include <alphalaneous.editortab_api/include/EditorTabAPI.hpp>
+    #define EDITOR_SOUNDS_HAS_TABS 1
+#else
+    #define EDITOR_SOUNDS_HAS_TABS 0
+#endif
 
 using namespace geode::prelude;
 
@@ -206,7 +212,7 @@ void initializeSounds() {
         .fallback = "rotate"
     });
 
-        sh.registerSound("rotate-45-counter-clockwise", [](auto& sh, auto editorUI) {
+    sh.registerSound("rotate-45-counter-clockwise", [](auto& sh, auto editorUI) {
         return areObjectsSelected(editorUI);
     }, {
         .fallback = "rotate"
@@ -484,6 +490,7 @@ class $modify(MyEditorUI, EditorUI) {
                 }
             }
         }
+#if EDITOR_SOUNDS_HAS_TABS
         else {
             auto fields = m_fields.self();
         
@@ -500,6 +507,7 @@ class $modify(MyEditorUI, EditorUI) {
                 }));
             });
         }
+#endif
 
         if (auto toolbarMenu = getChildByID("toolbar-categories-menu")) {
             for (auto child : toolbarMenu->getChildrenExt()) {
@@ -787,8 +795,8 @@ class $modify(MyEditorUI, EditorUI) {
         if (keycode == cocos2d::KEY_Unknown) return;
 
         if (auto soundRes = SoundHandler::get().getSoundByKey(keycode)) {
-            auto& sound = soundRes.unwrap();
-            for (auto& bindData : sound.m_soundDefaults.keys) {
+            auto sound = soundRes.unwrap();
+            for (auto& bindData : sound->m_soundDefaults.keys) {
                 auto bindRes = bindData.getByKey(keycode);
                 if (!bindRes) continue;
 
@@ -797,7 +805,7 @@ class $modify(MyEditorUI, EditorUI) {
                 if (bind.key != keycode) continue;
                 if (CustomKeyinds::isValid(bind)) {
                     bindData.fire([&] {
-                        sound.play();
+                        sound->play();
                     });
                 }
             }
