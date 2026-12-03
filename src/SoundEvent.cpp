@@ -1,7 +1,7 @@
 #include "SoundEvent.hpp"
 #include "SoundHandler.hpp"
 #include "Utils.hpp"
-#include <filesystem>
+#include <asp/fs.hpp>
 
 void SoundEvent::play() const {
     if (m_foundVariants.empty()) return;
@@ -10,7 +10,7 @@ void SoundEvent::play() const {
 
     auto fmod = FMODAudioEngine::get();
     fmod->m_globalChannel->setPaused(false);
-    fmod->playEffectAsync(utils::string::pathToString(path));
+    fmod->playEffectAsync(path.string());
 }
 
 void SoundEvent::preload() const {
@@ -20,7 +20,7 @@ void SoundEvent::preload() const {
 
     auto fmod = FMODAudioEngine::get();
     fmod->m_globalChannel->setPaused(false);
-    fmod->playEffectAdvanced(utils::string::pathToString(path), 1.f, 0.f, 0.f, 0.f, false, false, 0, 1, 0, 0, false, 0, false, true, 0, 0, 0.f, 0);
+    fmod->playEffectAdvanced(path.string(), 1.f, 0.f, 0.f, 0.f, false, false, 0, 1, 0, 0, false, 0, false, true, 0, 0, 0.f, 0);
 }
 
 SoundEvent SoundEvent::create(std::string soundName, OnSoundEvent onEvent, SoundDefaults defaults) {
@@ -32,13 +32,18 @@ SoundEvent SoundEvent::create(std::string soundName, OnSoundEvent onEvent, Sound
         bindData.parse();
     }
 
-    std::filesystem::path soundPath;
+    asp::fs::Path soundPath;
 
     if (Mod::get()->getSettingValue<bool>("enable-custom-sounds")) {
-        soundPath = Mod::get()->getSettingValue<std::filesystem::path>("custom-sound-path");
+        soundPath = Mod::get()->getSettingValue<asp::fs::Path>("custom-sound-path");
     }
 
-    if (soundPath.empty() || !std::filesystem::exists(soundPath)) {
+    bool pathExists = false;
+    if (!soundPath.string().empty()) {
+        pathExists = asp::fs::exists(soundPath);
+    }
+
+    if (!pathExists) {
         soundPath = Mod::get()->getResourcesDir();
     }
 
