@@ -29,7 +29,7 @@ struct SoundHandler {
     void setEnabled(bool audioEnabled);
     void skipDeselectSound();
 
-    Result<SoundEvent&> getSoundByKey(enumKeyCodes keyCode);
+    Result<SoundEvent*> getSoundByKey(enumKeyCodes keyCode);
 
     const std::vector<asp::fs::Path>& getFiles(const asp::fs::Path& dir);
     void findVariants(const asp::fs::Path& dir, ZStringView baseName, std::vector<asp::fs::Path>& out);
