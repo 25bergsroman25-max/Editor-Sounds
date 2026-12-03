@@ -631,7 +631,7 @@ class $modify(MyEditorUI, EditorUI) {
         EditorUI::doCopyObjects(p0);
     }
 
-    cocos2d::CCArray* pasteObjects(gd::string p0, bool p1, bool p2) {
+    cocos2d::CCArray* pasteObjects(std::string p0, bool p1, bool p2) {
         if (GameManager::get()->m_editorClipboard == p0) SoundHandler::get().playSound("paste");
         else SoundHandler::get().playSound("place-object");
 
