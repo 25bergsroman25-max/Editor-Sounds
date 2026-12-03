@@ -5,15 +5,18 @@
 
 namespace alpha::editor_sounds {
 
-    void playSound(geode::ZStringView ID) {
+    geode::Result<void> playSound(geode::ZStringView ID) {
         SoundHandler::get().playSound(ID);
+        return geode::Ok();
     }
     
-    void assignToMenuItem(cocos2d::CCMenuItem* item, geode::ZStringView ID) {
-        HijackCallback::set(item, [ID = std::move(ID)](auto orig, auto sender) {
-            SoundHandler::get().playSound(ID);
+    geode::Result<void> assignToMenuItem(cocos2d::CCMenuItem* item, geode::ZStringView ID) {
+        std::string idCopy(ID);
+        HijackCallback::set(item, [id = std::move(idCopy)](auto orig, auto sender) {
+            SoundHandler::get().playSound(id);
             orig(sender);
         });
+        return geode::Ok();
     }
 
 }
