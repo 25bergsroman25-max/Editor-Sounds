@@ -9,7 +9,7 @@ using namespace geode::prelude;
 
 struct SoundDefaults {
     std::string fallback;
-    std::vector<CustomKeybinds::BindData> keys;
+    std::vector<CustomKeyinds::BindData> keys;
 };
 
 struct SoundEvent {
