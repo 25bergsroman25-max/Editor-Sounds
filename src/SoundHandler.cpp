@@ -1,5 +1,6 @@
 #include "SoundHandler.hpp"
 #include <regex>
+#include <asp/fs.hpp>
 #include "CustomKeybinds.hpp"
 
 SoundHandler& SoundHandler::get() {
@@ -68,26 +69,37 @@ Result<SoundEvent&> SoundHandler::getSoundByKey(enumKeyCodes keyCode) {
     return geode::Err("No sound by keyCode {}", static_cast<int>(keyCode));
 }
 
-const std::vector<std::filesystem::path>& SoundHandler::getFiles(const std::filesystem::path& dir) {
+const std::vector<asp::fs::Path>& SoundHandler::getFiles(const asp::fs::Path& dir) {
     auto it = m_fileCache.find(dir);
     if (it != m_fileCache.end()) return it->second;
 
     auto& list = m_fileCache[dir];
-    for (auto& e : std::filesystem::directory_iterator(dir)) {
-        if (e.is_regular_file()) list.push_back(e.path());
+    
+    // readDir возвращает Result<std::vector<DirEntry>>
+    auto dirResult = asp::fs::readDir(dir);
+    if (!dirResult) return list;
+    
+    for (const auto& entry : dirResult.unwrap()) {
+        if (entry.isFile()) {
+            list.push_back(entry.path());
+        }
     }
 
     return list;
 }
 
-void SoundHandler::findVariants(const std::filesystem::path& dir, ZStringView baseName, std::vector<std::filesystem::path>& out) {
+void SoundHandler::findVariants(const asp::fs::Path& dir, ZStringView baseName, std::vector<asp::fs::Path>& out) {
     static const std::regex variantRegex{R"((.+)_var_([0-9]+)$)", std::regex::ECMAScript};
 
     for (const auto& path : getFiles(dir)) {
-        const auto extension = geode::utils::string::pathToString(path.extension());
-        if (extension != ".ogg" && extension != ".mp3") continue;
+        // extension() в v6 может возвращать как с точкой, так и без — нормализуем
+        std::string extension = path.extension().string();
+        if (!extension.empty() && extension.front() == '.') {
+            extension.erase(0, 1);
+        }
+        if (extension != "ogg" && extension != "mp3") continue;
 
-        const std::string stem = geode::utils::string::pathToString(path.stem());
+        const std::string stem = path.stem().string();
 
         if (stem == baseName) {
             out.push_back(path);
