@@ -1,3 +1,5 @@
+# 1.4.0
+- Port on 2.2091
 # 1.3.0
 - Add basic Optional API
 - Fix some sounds not playing
